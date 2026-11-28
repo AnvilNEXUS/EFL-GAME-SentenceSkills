@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Light Theme Palette */
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-hover: #e2e8f0;
+  --border: rgba(15, 23, 42, 0.13);
+  --border-strong: rgba(15, 23, 42, 0.24);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #94a3b8;
+
+  /* 8 Accessible Zone Accents (Light Mode) */
+  --z0: #0284c7; --z0-bg: rgba(2, 132, 199, 0.10); --z0-border: rgba(2, 132, 199, 0.40);
+  --z1: #059669; --z1-bg: rgba(5, 150, 105, 0.10); --z1-border: rgba(5, 150, 105, 0.40);
+  --z2: #d97706; --z2-bg: rgba(217, 119, 6, 0.10); --z2-border: rgba(217, 119, 6, 0.42);
+  --z3: #7c3aed; --z3-bg: rgba(124, 58, 237, 0.10); --z3-border: rgba(124, 58, 237, 0.40);
+  --z4: #e11d48; --z4-bg: rgba(225, 29, 72, 0.10); --z4-border: rgba(225, 29, 72, 0.40);
+  --z5: #0d9488; --z5-bg: rgba(13, 148, 136, 0.10); --z5-border: rgba(13, 148, 136, 0.40);
+  --z6: #ea580c; --z6-bg: rgba(234, 88, 12, 0.10); --z6-border: rgba(234, 88, 12, 0.40);
+  --z7: #4f46e5; --z7-bg: rgba(79, 70, 229, 0.10); --z7-border: rgba(79, 70, 229, 0.40);
+
+  --correct: #047857;
+  --correct-bg: rgba(5, 150, 105, 0.13);
+  --correct-border: rgba(5, 150, 105, 0.48);
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.12);
+  --btn-primary-bg: #0369a1;
+  --btn-primary-text: #ffffff;
+  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.dark {
+  /* Dark Classroom Display Palette */
+  --bg: #0b1120;
+  --surface: #152033;
+  --surface-2: #1d2b44;
+  --surface-hover: #253654;
+  --border: rgba(148, 163, 184, 0.20);
+  --border-strong: rgba(148, 163, 184, 0.36);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  /* 8 Accessible Zone Accents (Dark Mode) */
+  --z0: #38bdf8; --z0-bg: rgba(56, 189, 248, 0.13); --z0-border: rgba(56, 189, 248, 0.46);
+  --z1: #34d399; --z1-bg: rgba(52, 211, 153, 0.13); --z1-border: rgba(52, 211, 153, 0.46);
+  --z2: #fbbf24; --z2-bg: rgba(251, 191, 36, 0.13); --z2-border: rgba(251, 191, 36, 0.46);
+  --z3: #c084fc; --z3-bg: rgba(192, 132, 252, 0.13); --z3-border: rgba(192, 132, 252, 0.46);
+  --z4: #fb7185; --z4-bg: rgba(251, 113, 133, 0.13); --z4-border: rgba(251, 113, 133, 0.46);
+  --z5: #2dd4bf; --z5-bg: rgba(45, 212, 191, 0.13); --z5-border: rgba(45, 212, 191, 0.46);
+  --z6: #fb923c; --z6-bg: rgba(251, 146, 60, 0.13); --z6-border: rgba(251, 146, 60, 0.46);
+  --z7: #818cf8; --z7-bg: rgba(129, 140, 248, 0.13); --z7-border: rgba(129, 140, 248, 0.46);
+
+  --correct: #34d399;
+  --correct-bg: rgba(52, 211, 153, 0.16);
+  --correct-border: rgba(52, 211, 153, 0.52);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.16);
+  --btn-primary-bg: #38bdf8;
+  --btn-primary-text: #082f49;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.34);
+}
+
+html,
+body,
+#root {
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--z0);
+  outline-offset: 2px;
+}
+
+/* Filled-in blank inline styling: inherits exact parent sentence typography! */
+.blank-inline {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: inherit;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  vertical-align: baseline;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-gentle-shake {
+  animation: gentleShake 0.34s ease;
+}
+
+@keyframes timerPulse {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: var(--danger); }
+}
+
+.animate-timer-pulse {
+  animation: timerPulse 0.45s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-shake,
+  .animate-timer-pulse {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom subtle scrollbars for overflow panels & modal */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}

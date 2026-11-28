@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A2 EFL Classroom Display</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg: #0b1120;
+      --surface: #162032;
+      --surface-2: #1e2b42;
+      --surface-hover: #243450;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #475569;
+
+      /* Zone Accents (Dark Mode) */
+      --z1: #38bdf8;
+      --z1-bg: rgba(56, 189, 248, 0.12);
+      --z1-border: rgba(56, 189, 248, 0.45);
+
+      --z2: #34d399;
+      --z2-bg: rgba(52, 211, 153, 0.12);
+      --z2-border: rgba(52, 211, 153, 0.45);
+
+      --z3: #fbbf24;
+      --z3-bg: rgba(251, 191, 36, 0.12);
+      --z3-border: rgba(251, 191, 36, 0.45);
+
+      --z4: #c084fc;
+      --z4-bg: rgba(192, 132, 252, 0.12);
+      --z4-border: rgba(192, 132, 252, 0.45);
+
+      --correct: #34d399;
+      --correct-bg: rgba(52, 211, 153, 0.16);
+      --danger: #f87171;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      --topbar-h: 52px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+
+      /* Zone Accents (Light Mode) */
+      --z1: #0284c7;
+      --z1-bg: rgba(2, 132, 199, 0.09);
+      --z1-border: rgba(2, 132, 199, 0.38);
+
+      --z2: #059669;
+      --z2-bg: rgba(5, 150, 105, 0.09);
+      --z2-border: rgba(5, 150, 105, 0.38);
+
+      --z3: #d97706;
+      --z3-bg: rgba(217, 119, 6, 0.1);
+      --z3-border: rgba(217, 119, 6, 0.4);
+
+      --z4: #9333ea;
+      --z4-bg: rgba(147, 51, 234, 0.09);
+      --z4-border: rgba(147, 51, 234, 0.38);
+
+      --correct: #059669;
+      --correct-bg: rgba(5, 150, 105, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    /* ==========================================================================
+       RESET & BASE LAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      outline: none;
+    }
+
+    button:focus-visible {
+      box-shadow: 0 0 0 3px var(--z1);
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       ULTRA-SLIM TOP BAR (~52px)
+       ========================================================================== */
+    .topbar {
+      height: var(--topbar-h);
+      min-height: var(--topbar-h);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .micro-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .micro-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .micro-btn.active {
+      background: var(--z1-bg);
+      color: var(--z1);
+      border-color: var(--z1-border);
+    }
+
+    .icon-btn {
+      width: 34px;
+      padding: 0;
+      font-size: 1.05rem;
+    }
+
+    /* Zone pill buttons in Activity 3 top bar */
+    .zone-pill {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .zone-pill[data-z="1"].active, .zone-pill[data-z="1"]:hover { color: var(--z1); border-color: var(--z1-border); background: var(--z1-bg); }
+    .zone-pill[data-z="2"].active, .zone-pill[data-z="2"]:hover { color: var(--z2); border-color: var(--z2-border); background: var(--z2-bg); }
+    .zone-pill[data-z="3"].active, .zone-pill[data-z="3"]:hover { color: var(--z3); border-color: var(--z3-border); background: var(--z3-bg); }
+    .zone-pill[data-z="4"].active, .zone-pill[data-z="4"]:hover { color: var(--z4); border-color: var(--z4-border); background: var(--z4-bg); }
+
+    /* ==========================================================================
+       MAIN STAGE
+       ========================================================================== */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .activity-view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .activity-view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       ACTIVITY 1: WORD BANK
+       ========================================================================== */
+    .wb-container {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 14px 8px;
+      display: grid;
+      gap: 12px;
+    }
+
+    /* 2x2 Zone Grid (Default) */
+    .wb-container.mode-zones {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+
+    /* 6x4 Scrambled Grid (Mix) */
+    .wb-container.mode-mix {
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+    }
+
+    .zone-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 2px solid var(--border);
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      box-shadow: var(--shadow);
+    }
+
+    .zone-card[data-z="1"] { border-color: var(--z1-border); }
+    .zone-card[data-z="2"] { border-color: var(--z2-border); }
+    .zone-card[data-z="3"] { border-color: var(--z3-border); }
+    .zone-card[data-z="4"] { border-color: var(--z4-border); }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(0.95rem, 1.45vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      padding: 0 2px;
+    }
+
+    .zone-card[data-z="1"] .zone-header { color: var(--z1); }
+    .zone-card[data-z="2"] .zone-header { color: var(--z2); }
+    .zone-card[data-z="3"] .zone-header { color: var(--z3); }
+    .zone-card[data-z="4"] .zone-header { color: var(--z4); }
+
+    .zone-words-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .wb-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: clamp(1.6rem, 3.1vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      transition: transform 0.12s ease, opacity 0.18s ease, background-color 0.15s ease, border-color 0.15s ease;
+      overflow: hidden;
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .wb-tile:hover {
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+
+    .wb-tile:active {
+      transform: scale(0.98);
+    }
+
+    /* Mix mode slightly adjusts font clamp for 6 columns */
+    .wb-container.mode-mix .wb-tile {
+      font-size: clamp(1.35rem, 2.55vw, 2.75rem);
+      box-shadow: var(--shadow);
+      border-width: 2px;
+    }
+
+    .wb-container.mode-mix .wb-tile[data-z="1"] { border-color: var(--z1-border); }
+    .wb-container.mode-mix .wb-tile[data-z="2"] { border-color: var(--z2-border); }
+    .wb-container.mode-mix .wb-tile[data-z="3"] { border-color: var(--z3-border); }
+    .wb-container.mode-mix .wb-tile[data-z="4"] { border-color: var(--z4-border); }
+
+    .wb-tile.used {
+      opacity: 0.24;
+      text-decoration: line-through;
+      text-decoration-thickness: 3px;
+      transform: none;
+    }
+
+    .pos-badge {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: clamp(0.65rem, 0.9vw, 0.85rem);
+      font-weight: 700;
+      text-transform: lowercase;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+      line-height: 1;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .hide-pos .pos-badge {
+      display: none;
+    }
+
+    /* Ultra-slim bottom toolkit strip */
+    .toolkit-strip {
+      height: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2vw, 26px);
+      padding: 0 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: clamp(0.95rem, 1.5vw, 1.35rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    .toolkit-strip span.dot {
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    .toolkit-strip strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    /* ==========================================================================
+       ACTIVITY 2: SENTENCE VIEW
+       ========================================================================== */
+    .sv-timer-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 5px;
+      background: transparent;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .sv-timer-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--z1);
+      transition: width 0.1s linear;
+    }
+
+    .sv-timer-track.pulse {
+      animation: timerPulse 0.45s ease-in-out 3;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { background: transparent; }
+      50% { background: var(--danger); }
+    }
+
+    .sv-main {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px clamp(56px, 7vw, 110px);
+      text-align: center;
+    }
+
+    .sv-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: clamp(18px, 3vh, 36px);
+    }
+
+    .sv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: clamp(1rem, 1.6vw, 1.45rem);
+      font-weight: 800;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+    }
+
+    .sv-badge[data-z="1"] { color: var(--z1); border-color: var(--z1-border); background: var(--z1-bg); }
+    .sv-badge[data-z="2"] { color: var(--z2); border-color: var(--z2-border); background: var(--z2-bg); }
+    .sv-badge[data-z="3"] { color: var(--z3); border-color: var(--z3-border); background: var(--z3-bg); }
+    .sv-badge[data-z="4"] { color: var(--z4); border-color: var(--z4-border); background: var(--z4-bg); }
+
+    .sv-jump-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sv-jump-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sv-jump-dot:hover { transform: scale(1.1); }
+    .sv-jump-dot[data-z="1"].active { color: var(--z1); border-color: var(--z1); background: var(--z1-bg); }
+    .sv-jump-dot[data-z="2"].active { color: var(--z2); border-color: var(--z2); background: var(--z2-bg); }
+    .sv-jump-dot[data-z="3"].active { color: var(--z3); border-color: var(--z3); background: var(--z3-bg); }
+    .sv-jump-dot[data-z="4"].active { color: var(--z4); border-color: var(--z4); background: var(--z4-bg); }
+
+    .sv-sentence {
+      max-width: 96%;
+      font-size: clamp(2.2rem, 4.8vw, 4.6rem);
+      font-weight: 700;
+      line-height: 1.38;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .sv-blank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(140px, 16vw, 280px);
+      padding: 0 18px;
+      margin: 0 6px;
+      border-bottom: 5px solid var(--text-muted);
+      border-radius: 10px 10px 4px 4px;
+      background: var(--surface);
+      color: transparent;
+      vertical-align: baseline;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+
+    .sv-blank:hover {
+      background: var(--surface-hover);
+      border-bottom-color: var(--text);
+    }
+
+    .sv-blank.revealed {
+      border-bottom-width: 5px;
+    }
+
+    .sv-blank.revealed[data-z="1"] { color: var(--z1); border-bottom-color: var(--z1); background: var(--z1-bg); }
+    .sv-blank.revealed[data-z="2"] { color: var(--z2); border-bottom-color: var(--z2); background: var(--z2-bg); }
+    .sv-blank.revealed[data-z="3"] { color: var(--z3); border-bottom-color: var(--z3); background: var(--z3-bg); }
+    .sv-blank.revealed[data-z="4"] { color: var(--z4); border-bottom-color: var(--z4); background: var(--z4-bg); }
+
+    /* Reserved height for transform pill so zero layout shift occurs */
+    .sv-pill-slot {
+      height: 44px;
+      margin-top: clamp(14px, 2.5vh, 28px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sv-transform-pill {
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: clamp(1rem, 1.7vw, 1.5rem);
+      font-weight: 700;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .sv-transform-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sv-transform-pill strong {
+      color: var(--text);
+    }
+
+    /* Large subtle left/right edge navigation buttons */
+    .sv-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(46px, 5vw, 76px);
+      height: clamp(90px, 24vh, 180px);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(2.4rem, 4.5vw, 4rem);
+      font-weight: 300;
+      color: var(--text-muted);
+      background: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sv-nav-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .sv-nav-prev { left: 10px; }
+    .sv-nav-next { right: 10px; }
+
+    /* Bottom 6-word bank bar */
+    .sv-bank-bar {
+      padding: 12px 18px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: clamp(8px, 1.2vw, 16px);
+    }
+
+    .sv-bank-bar.hidden {
+      display: none;
+    }
+
+    .sv-word-chip {
+      padding: 8px clamp(14px, 1.8vw, 24px);
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      font-size: clamp(1.25rem, 2.2vw, 2rem);
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    /* ==========================================================================
+       ACTIVITY 3: ZONE MATCH
+       ========================================================================== */
+    .zm-word-strip {
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .zm-word-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-size: clamp(1.3rem, 2.3vw, 2.1rem);
+      font-weight: 800;
+      color: var(--text);
+      transition: all 0.15s ease;
+      line-height: 1.1;
+    }
+
+    .zm-word-tile:hover:not(.matched) {
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+
+    .zm-word-tile.selected {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px var(--z1);
+      border-color: var(--z1);
+      background: var(--z1-bg);
+      color: var(--z1);
+    }
+
+    .zm-word-tile.selected[data-z="2"] { box-shadow: 0 0 0 3px var(--z2); border-color: var(--z2); background: var(--z2-bg); color: var(--z2); }
+    .zm-word-tile.selected[data-z="3"] { box-shadow: 0 0 0 3px var(--z3); border-color: var(--z3); background: var(--z3-bg); color: var(--z3); }
+    .zm-word-tile.selected[data-z="4"] { box-shadow: 0 0 0 3px var(--z4); border-color: var(--z4); background: var(--z4-bg); color: var(--z4); }
+
+    .zm-word-tile.matched {
+      opacity: 0.28;
+      text-decoration: line-through;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    .zm-sentences {
+      flex: 1;
+      min-height: 0;
+      padding: 10px clamp(14px, 2.5vw, 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      gap: 8px;
+    }
+
+    .zm-row {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      font-size: clamp(1.25rem, 2.25vw, 2.15rem);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .zm-num {
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      min-width: 2.2ch;
+    }
+
+    .zm-row[data-z="1"] .zm-num { color: var(--z1); }
+    .zm-row[data-z="2"] .zm-num { color: var(--z2); }
+    .zm-row[data-z="3"] .zm-num { color: var(--z3); }
+    .zm-row[data-z="4"] .zm-num { color: var(--z4); }
+
+    .zm-text {
+      flex: 1;
+    }
+
+    .zm-blank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(110px, 11vw, 190px);
+      padding: 2px 14px;
+      margin: 0 4px;
+      border-bottom: 3.5px solid var(--text-muted);
+      border-radius: 8px 8px 3px 3px;
+      background: var(--surface-2);
+      color: transparent;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      vertical-align: baseline;
+    }
+
+    .zm-blank:hover {
+      background: var(--surface-hover);
+      border-bottom-color: var(--text);
+    }
+
+    .zm-blank.solved {
+      color: var(--correct);
+      border-bottom-color: var(--correct);
+      background: var(--correct-bg);
+    }
+
+    .zm-blank.shake {
+      animation: gentleShake 0.34s ease;
+      border-bottom-color: var(--danger);
+      background: rgba(248, 113, 113, 0.16);
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVE TWEAKS (Tablets / Smaller Screens)
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .wb-container.mode-zones {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(4, 1fr);
+      }
+      .wb-container.mode-mix {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+      }
+      .zm-word-strip {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .tab-btn {
+        padding: 6px 10px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ULTRA-SLIM TOP BAR -->
+    <header class="topbar">
+      <nav class="nav-tabs" aria-label="Activity Modes">
+        <button class="tab-btn active" data-tab="wordbank">1. Word Bank</button>
+        <button class="tab-btn" data-tab="sentence">2. Sentence View</button>
+        <button class="tab-btn" data-tab="zonematch">3. Zone Match</button>
+      </nav>
+
+      <div class="topbar-right">
+        <!-- Dynamic mode-specific micro controls -->
+        <div id="modeControls" class="mode-controls"></div>
+
+        <div class="divider" aria-hidden="true"></div>
+
+        <button id="themeToggle" class="micro-btn icon-btn" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">☀</button>
+        <button id="fsToggle" class="micro-btn icon-btn" title="Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
+      </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main class="stage">
+      <!-- ACTIVITY 1: WORD BANK -->
+      <section id="view-wordbank" class="activity-view active" aria-label="Word Bank">
+        <div id="wbContainer" class="wb-container mode-zones"></div>
+        <footer class="toolkit-strip">
+          <strong>-s</strong>
+          <span class="dot">•</span>
+          <strong>-ed / irreg</strong>
+          <span class="dot">•</span>
+          <strong>am/is/are + -ing</strong>
+          <span class="dot">•</span>
+          <strong>plural -s/-es</strong>
+          <span class="dot">•</span>
+          <strong>-er / -est</strong>
+        </footer>
+      </section>
+
+      <!-- ACTIVITY 2: SENTENCE VIEW -->
+      <section id="view-sentence" class="activity-view" aria-label="Sentence View">
+        <div id="svTimerTrack" class="sv-timer-track">
+          <div id="svTimerBar" class="sv-timer-bar"></div>
+        </div>
+
+        <div class="sv-main">
+          <button id="svPrev" class="sv-nav-btn sv-nav-prev" aria-label="Previous sentence">‹</button>
+          <button id="svNext" class="sv-nav-btn sv-nav-next" aria-label="Next sentence">›</button>
+
+          <div class="sv-meta">
+            <div id="svBadge" class="sv-badge" data-z="1">● 01 / 24</div>
+            <div id="svJumpDots" class="sv-jump-dots"></div>
+          </div>
+
+          <div id="svSentence" class="sv-sentence"></div>
+
+          <div class="sv-pill-slot">
+            <div id="svTransformPill" class="sv-transform-pill"></div>
+          </div>
+        </div>
+
+        <div id="svBankBar" class="sv-bank-bar"></div>
+      </section>
+
+      <!-- ACTIVITY 3: ZONE MATCH -->
+      <section id="view-zonematch" class="activity-view" aria-label="Zone Match">
+        <div id="zmWordStrip" class="zm-word-strip"></div>
+        <div id="zmSentences" class="zm-sentences"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       DATA: 4 THEMED ZONES, 24 WORDS, 24 SENTENCES
+       ========================================================================== */
+    const ZONES = [
+      {
+        id: 1,
+        icon: '●',
+        name: 'Gaming & Tech',
+        words: [
+          { word: 'battery', pos: 'n' },
+          { word: 'choose', pos: 'v' },
+          { word: 'controller', pos: 'n' },
+          { word: 'crash', pos: 'v' },
+          { word: 'slow', pos: 'adj' },
+          { word: 'suddenly', pos: 'adv' }
+        ]
+      },
+      {
+        id: 2,
+        icon: '▲',
+        name: 'School Survival',
+        words: [
+          { word: 'carefully', pos: 'adv' },
+          { word: 'difficult', pos: 'adj' },
+          { word: 'forget', pos: 'v' },
+          { word: 'nervous', pos: 'adj' },
+          { word: 'study', pos: 'v' },
+          { word: 'textbook', pos: 'n' }
+        ]
+      },
+      {
+        id: 3,
+        icon: '■',
+        name: 'Kitchen Chaos',
+        words: [
+          { word: 'burn', pos: 'v' },
+          { word: 'mix', pos: 'v' },
+          { word: 'recipe', pos: 'n' },
+          { word: 'sandwich', pos: 'n' },
+          { word: 'slowly', pos: 'adv' },
+          { word: 'spicy', pos: 'adj' }
+        ]
+      },
+      {
+        id: 4,
+        icon: '★',
+        name: 'Secret Superpowers',
+        words: [
+          { word: 'catch', pos: 'v' },
+          { word: 'costume', pos: 'n' },
+          { word: 'easily', pos: 'adv' },
+          { word: 'invisible', pos: 'adj' },
+          { word: 'lift', pos: 'v' },
+          { word: 'strong', pos: 'adj' }
+        ]
+      }
+    ];
+
+    const SENTENCES = [
+      // Zone 1
+      { id: 1, zone: 1, before: 'My laptop screen', after: 'froze right before I won the match.', base: 'suddenly', answer: 'suddenly' },
+      { id: 2, zone: 1, before: 'Last night, the new game', after: 'three times during the boss fight.', base: 'crash', answer: 'crashed' },
+      { id: 3, zone: 1, before: 'Maya always', after: 'the fastest character when we race online.', base: 'choose', answer: 'chooses' },
+      { id: 4, zone: 1, before: 'We need two extra', after: 'so everyone can play together.', base: 'controller', answer: 'controllers' },
+      { id: 5, zone: 1, before: 'My tablet turned off because its', after: 'was at zero percent.', base: 'battery', answer: 'battery' },
+      { id: 6, zone: 1, before: 'Our Wi-Fi is much', after: 'today than it was yesterday!', base: 'slow', answer: 'slower' },
+
+      // Zone 2
+      { id: 7, zone: 2, before: 'Leo', after: 'his gym shoes at home again this morning.', base: 'forget', answer: 'forgot' },
+      { id: 8, zone: 2, before: 'Be quiet! The students in Room 4', after: 'for a surprise math test right now.', base: 'study', answer: 'are studying' },
+      { id: 9, zone: 2, before: 'Please put all your science', after: 'on the top shelf before lunch.', base: 'textbook', answer: 'textbooks' },
+      { id: 10, zone: 2, before: 'I felt really', after: 'before giving my presentation in front of the class.', base: 'nervous', answer: 'nervous' },
+      { id: 11, zone: 2, before: 'The last question on the history quiz was super', after: '.', base: 'difficult', answer: 'difficult' },
+      { id: 12, zone: 2, before: 'She checked every single answer', after: 'before handing in her paper.', base: 'carefully', answer: 'carefully' },
+
+      // Zone 3
+      { id: 13, zone: 3, before: 'My brother', after: 'the garlic bread last night because he got distracted by his phone.', base: 'burn', answer: 'burned' },
+      { id: 14, zone: 3, before: 'Look! Sam', after: 'hot sauce into the chocolate milkshake!', base: 'mix', answer: 'is mixing' },
+      { id: 15, zone: 3, before: 'We made six huge cheese', after: 'for our movie marathon.', base: 'sandwich', answer: 'sandwiches' },
+      { id: 16, zone: 3, before: "Nobody could read Grandma's old", after: 'because there was jam on the page.', base: 'recipe', answer: 'recipe' },
+      { id: 17, zone: 3, before: 'That red curry was way too', after: 'for me, so I drank three glasses of water.', base: 'spicy', answer: 'spicy' },
+      { id: 18, zone: 3, before: 'Stir the hot soup', after: "so it doesn't splash on the counter.", base: 'slowly', answer: 'slowly' },
+
+      // Zone 4
+      { id: 19, zone: 4, before: 'Yesterday, the mysterious hero', after: 'a falling meteor with one hand.', base: 'catch', answer: 'caught' },
+      { id: 20, zone: 4, before: 'Every morning, Captain Nova', after: 'a parked school bus just to warm up.', base: 'lift', answer: 'lifts' },
+      { id: 21, zone: 4, before: 'Both twin superheroes keep their neon', after: 'hidden under their beds.', base: 'costume', answer: 'costumes' },
+      { id: 22, zone: 4, before: 'If I drink this blue potion, I turn completely', after: 'for ten minutes.', base: 'invisible', answer: 'invisible' },
+      { id: 23, zone: 4, before: 'Everyone knows Maya is the', after: 'kid in the whole neighborhood.', base: 'strong', answer: 'strongest' },
+      { id: 24, zone: 4, before: 'With her laser vision, she solved the giant metal puzzle', after: '.', base: 'easily', answer: 'easily' }
+    ];
+
+    /* ==========================================================================
+       APPLICATION STATE
+       ========================================================================== */
+    const state = {
+      activeTab: 'wordbank',
+      theme: 'dark',
+
+      // Activity 1: Word Bank
+      wbShowPos: true,
+      wbMixMode: false,
+      wbUsedWords: new Set(),
+      wbMixedOrder: [],
+
+      // Activity 2: Sentence View
+      svOrder: SENTENCES.map((_, i) => i),
+      svIndex: 0,
+      svRevealed: false,
+      svShowBank: true,
+      svShuffled: false,
+      svTimerId: null,
+      svTimerStart: 0,
+      svTimerDuration: 20000,
+
+      // Activity 3: Zone Match
+      zmZone: 1,
+      zmSelectedWord: null,
+      zmSolvedByZone: {
+        1: new Set(),
+        2: new Set(),
+        3: new Set(),
+        4: new Set()
+      }
+    };
+
+    /* ==========================================================================
+       UTILITIES
+       ========================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function getZone(id) {
+      return ZONES.find(z => z.id === id);
+    }
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const modeControlsEl = document.getElementById('modeControls');
+    const themeToggleBtn = document.getElementById('themeToggle');
+    const fsToggleBtn = document.getElementById('fsToggle');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    // Activity 1
+    const wbContainer = document.getElementById('wbContainer');
+
+    // Activity 2
+    const svTimerTrack = document.getElementById('svTimerTrack');
+    const svTimerBar = document.getElementById('svTimerBar');
+    const svBadge = document.getElementById('svBadge');
+    const svJumpDots = document.getElementById('svJumpDots');
+    const svSentence = document.getElementById('svSentence');
+    const svTransformPill = document.getElementById('svTransformPill');
+    const svBankBar = document.getElementById('svBankBar');
+    const svPrevBtn = document.getElementById('svPrev');
+    const svNextBtn = document.getElementById('svNext');
+
+    // Activity 3
+    const zmWordStrip = document.getElementById('zmWordStrip');
+    const zmSentences = document.getElementById('zmSentences');
+
+    /* ==========================================================================
+       TOP BAR & MODE SWITCHING
+       ========================================================================== */
+    function renderTopControls() {
+      modeControlsEl.innerHTML = '';
+
+      if (state.activeTab === 'wordbank') {
+        const posBtn = createMicroBtn('POS', state.wbShowPos, () => {
+          state.wbShowPos = !state.wbShowPos;
+          renderTopControls();
+          renderWordBank();
+        });
+
+        const mixBtn = createMicroBtn('Mix', state.wbMixMode, () => {
+          state.wbMixMode = !state.wbMixMode;
+          if (state.wbMixMode) {
+            const allWords = ZONES.flatMap(z => z.words.map(w => ({ ...w, zone: z.id })));
+            state.wbMixedOrder = shuffleArray(allWords);
+          }
+          renderTopControls();
+          renderWordBank();
+        });
+
+        const resetBtn = createMicroBtn('Reset', false, () => {
+          state.wbUsedWords.clear();
+          renderWordBank();
+        });
+
+        modeControlsEl.append(posBtn, mixBtn, resetBtn);
+      } else if (state.activeTab === 'sentence') {
+        const bankBtn = createMicroBtn('Bank', state.svShowBank, () => {
+          state.svShowBank = !state.svShowBank;
+          renderTopControls();
+          renderSentenceView();
+        });
+
+        const timerBtn = createMicroBtn('20s', Boolean(state.svTimerId), () => {
+          startSentenceTimer();
+        });
+
+        const shuffleBtn = createMicroBtn('Shuffle', state.svShuffled, () => {
+          state.svShuffled = !state.svShuffled;
+          state.svOrder = state.svShuffled
+            ? shuffleArray(SENTENCES.map((_, i) => i))
+            : SENTENCES.map((_, i) => i);
+          state.svIndex = 0;
+          state.svRevealed = false;
+          stopSentenceTimer();
+          renderTopControls();
+          renderSentenceView();
+        });
+
+        modeControlsEl.append(bankBtn, timerBtn, shuffleBtn);
+      } else if (state.activeTab === 'zonematch') {
+        ZONES.forEach(z => {
+          const pill = document.createElement('button');
+          pill.className = `zone-pill${state.zmZone === z.id ? ' active' : ''}`;
+          pill.dataset.z = z.id;
+          pill.textContent = z.icon;
+          pill.title = z.name;
+          pill.setAttribute('aria-label', z.name);
+          pill.addEventListener('click', () => {
+            state.zmZone = z.id;
+            state.zmSelectedWord = null;
+            renderTopControls();
+            renderZoneMatch();
+          });
+          modeControlsEl.appendChild(pill);
+        });
+
+        const revealBtn = createMicroBtn('Reveal', false, () => {
+          const zoneSents = SENTENCES.filter(s => s.zone === state.zmZone);
+          zoneSents.forEach(s => state.zmSolvedByZone[state.zmZone].add(s.id));
+          state.zmSelectedWord = null;
+          renderZoneMatch();
+        });
+
+        const resetBtn = createMicroBtn('Reset', false, () => {
+          state.zmSolvedByZone[state.zmZone].clear();
+          state.zmSelectedWord = null;
+          renderZoneMatch();
+        });
+
+        modeControlsEl.append(revealBtn, resetBtn);
+      }
+    }
+
+    function createMicroBtn(label, isActive, onClick) {
+      const btn = document.createElement('button');
+      btn.className = `micro-btn${isActive ? ' active' : ''}`;
+      btn.textContent = label;
+      btn.addEventListener('click', onClick);
+      return btn;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.activity-view').forEach(v => {
+        v.classList.toggle('active', v.id === `view-${tabName}`);
+      });
+
+      if (tabName !== 'sentence') {
+        stopSentenceTimer();
+      }
+
+      renderTopControls();
+      if (tabName === 'wordbank') renderWordBank();
+      if (tabName === 'sentence') renderSentenceView();
+      if (tabName === 'zonematch') renderZoneMatch();
+    }
+
+    /* ==========================================================================
+       ACTIVITY 1: WORD BANK RENDERING
+       ========================================================================== */
+    function renderWordBank() {
+      wbContainer.className = `wb-container ${state.wbMixMode ? 'mode-mix' : 'mode-zones'}${state.wbShowPos ? '' : ' hide-pos'}`;
+      wbContainer.innerHTML = '';
+
+      if (!state.wbMixMode) {
+        ZONES.forEach(zone => {
+          const card = document.createElement('div');
+          card.className = 'zone-card';
+          card.dataset.z = zone.id;
+
+          const header = document.createElement('div');
+          header.className = 'zone-header';
+          header.textContent = `${zone.icon} ${zone.name}`;
+
+          const grid = document.createElement('div');
+          grid.className = 'zone-words-grid';
+
+          zone.words.forEach(item => {
+            grid.appendChild(createWordBankTile(item, zone.id));
+          });
+
+          card.append(header, grid);
+          wbContainer.appendChild(card);
+        });
+      } else {
+        state.wbMixedOrder.forEach(item => {
+          wbContainer.appendChild(createWordBankTile(item, item.zone));
+        });
+      }
+    }
+
+    function createWordBankTile(item, zoneId) {
+      const btn = document.createElement('button');
+      btn.className = `wb-tile${state.wbUsedWords.has(item.word) ? ' used' : ''}`;
+      btn.dataset.z = zoneId;
+      btn.innerHTML = `<span>${item.word}</span><span class="pos-badge">${item.pos}</span>`;
+      btn.addEventListener('click', () => {
+        if (state.wbUsedWords.has(item.word)) {
+          state.wbUsedWords.delete(item.word);
+          btn.classList.remove('used');
+        } else {
+          state.wbUsedWords.add(item.word);
+          btn.classList.add('used');
+        }
+      });
+      return btn;
+    }
+
+    /* ==========================================================================
+       ACTIVITY 2: SENTENCE VIEW RENDERING & TIMER
+       ========================================================================== */
+    function renderSentenceView() {
+      const sentenceObj = SENTENCES[state.svOrder[state.svIndex]];
+      const zone = getZone(sentenceObj.zone);
+
+      // Update badge
+      svBadge.dataset.z = zone.id;
+      svBadge.textContent = `${zone.icon} ${pad2(sentenceObj.id)} / 24`;
+
+      // Zone jump dots
+      svJumpDots.innerHTML = '';
+      ZONES.forEach(z => {
+        const dot = document.createElement('button');
+        dot.className = `sv-jump-dot${z.id === zone.id ? ' active' : ''}`;
+        dot.dataset.z = z.id;
+        dot.textContent = z.icon;
+        dot.title = z.name;
+        dot.setAttribute('aria-label', `Jump to ${z.name}`);
+        dot.addEventListener('click', () => {
+          const targetIdx = state.svOrder.findIndex(idx => SENTENCES[idx].zone === z.id);
+          if (targetIdx !== -1) {
+            state.svIndex = targetIdx;
+            state.svRevealed = false;
+            stopSentenceTimer();
+            renderSentenceView();
+          }
+        });
+        svJumpDots.appendChild(dot);
+      });
+
+      // Build sentence with interactive blank
+      const needsSpaceAfter = sentenceObj.after && !sentenceObj.after.startsWith('.');
+      svSentence.innerHTML = '';
+      svSentence.appendChild(document.createTextNode(sentenceObj.before + ' '));
+
+      const blankBtn = document.createElement('button');
+      blankBtn.className = `sv-blank${state.svRevealed ? ' revealed' : ''}`;
+      blankBtn.dataset.z = zone.id;
+      blankBtn.textContent = state.svRevealed ? sentenceObj.answer : '\u00A0';
+      blankBtn.setAttribute('aria-label', state.svRevealed ? `Answer: ${sentenceObj.answer}` : 'Reveal answer');
+      blankBtn.addEventListener('click', toggleSentenceReveal);
+      svSentence.appendChild(blankBtn);
+
+      if (sentenceObj.after) {
+        svSentence.appendChild(document.createTextNode((needsSpaceAfter ? ' ' : '') + sentenceObj.after));
+      }
+
+      // Transform pill (only shown when revealed AND word changed form)
+      const changed = sentenceObj.base.toLowerCase() !== sentenceObj.answer.toLowerCase();
+      if (state.svRevealed && changed) {
+        svTransformPill.innerHTML = `${sentenceObj.base} → <strong>${sentenceObj.answer}</strong>`;
+        svTransformPill.classList.add('visible');
+      } else {
+        svTransformPill.classList.remove('visible');
+      }
+
+      // Bottom 6-word bank bar for current zone
+      svBankBar.classList.toggle('hidden', !state.svShowBank);
+      svBankBar.innerHTML = '';
+      zone.words.forEach(w => {
+        const chip = document.createElement('span');
+        chip.className = 'sv-word-chip';
+        chip.textContent = w.word;
+        svBankBar.appendChild(chip);
+      });
+    }
+
+    function toggleSentenceReveal() {
+      state.svRevealed = !state.svRevealed;
+      renderSentenceView();
+    }
+
+    function navigateSentence(delta) {
+      state.svIndex = (state.svIndex + delta + SENTENCES.length) % SENTENCES.length;
+      state.svRevealed = false;
+      stopSentenceTimer();
+      renderSentenceView();
+    }
+
+    function startSentenceTimer() {
+      stopSentenceTimer();
+      state.svTimerStart = performance.now();
+      svTimerTrack.classList.remove('pulse');
+      svTimerBar.style.width = '100%';
+      renderTopControls();
+
+      function tick(now) {
+        const elapsed = now - state.svTimerStart;
+        const remaining = Math.max(0, state.svTimerDuration - elapsed);
+        const pct = (remaining / state.svTimerDuration) * 100;
+        svTimerBar.style.width = `${pct}%`;
+
+        if (remaining > 0) {
+          state.svTimerId = requestAnimationFrame(tick);
+        } else {
+          state.svTimerId = null;
+          svTimerBar.style.width = '0%';
+          svTimerTrack.classList.add('pulse');
+          renderTopControls();
+        }
+      }
+
+      state.svTimerId = requestAnimationFrame(tick);
+    }
+
+    function stopSentenceTimer() {
+      if (state.svTimerId) {
+        cancelAnimationFrame(state.svTimerId);
+        state.svTimerId = null;
+      }
+      svTimerBar.style.width = '0%';
+      svTimerTrack.classList.remove('pulse');
+      if (state.activeTab === 'sentence') {
+        renderTopControls();
+      }
+    }
+
+    /* ==========================================================================
+       ACTIVITY 3: ZONE MATCH RENDERING & INTERACTION
+       ========================================================================== */
+    function renderZoneMatch() {
+      const zone = getZone(state.zmZone);
+      const zoneSents = SENTENCES.filter(s => s.zone === state.zmZone);
+      const solvedSet = state.zmSolvedByZone[state.zmZone];
+
+      // Determine which base words are already matched in this zone
+      const matchedBases = new Set(
+        zoneSents.filter(s => solvedSet.has(s.id)).map(s => s.base)
+      );
+
+      // Top 6-word strip
+      zmWordStrip.innerHTML = '';
+      zone.words.forEach(item => {
+        const isMatched = matchedBases.has(item.word);
+        const isSelected = state.zmSelectedWord === item.word && !isMatched;
+
+        const btn = document.createElement('button');
+        btn.className = `zm-word-tile${isSelected ? ' selected' : ''}${isMatched ? ' matched' : ''}`;
+        btn.dataset.z = zone.id;
+        btn.textContent = item.word;
+        btn.disabled = isMatched;
+
+        btn.addEventListener('click', () => {
+          if (isMatched) return;
+          state.zmSelectedWord = state.zmSelectedWord === item.word ? null : item.word;
+          renderZoneMatch();
+        });
+
+        zmWordStrip.appendChild(btn);
+      });
+
+      // 6 sentences stacked evenly
+      zmSentences.innerHTML = '';
+      zoneSents.forEach(s => {
+        const isSolved = solvedSet.has(s.id);
+        const row = document.createElement('div');
+        row.className = 'zm-row';
+        row.dataset.z = zone.id;
+
+        const num = document.createElement('span');
+        num.className = 'zm-num';
+        num.textContent = `${pad2(s.id)}.`;
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'zm-text';
+        textWrap.appendChild(document.createTextNode(s.before + ' '));
+
+        const blankBtn = document.createElement('button');
+        blankBtn.className = `zm-blank${isSolved ? ' solved' : ''}`;
+        blankBtn.textContent = isSolved ? s.answer : '\u00A0';
+        blankBtn.setAttribute('aria-label', isSolved ? s.answer : `Blank for sentence ${s.id}`);
+
+        blankBtn.addEventListener('click', () => {
+          if (state.zmSelectedWord) {
+            // Matching mode
+            if (isSolved) return;
+            if (state.zmSelectedWord === s.base) {
+              solvedSet.add(s.id);
+              state.zmSelectedWord = null;
+              renderZoneMatch();
+            } else {
+              blankBtn.classList.remove('shake');
+              void blankBtn.offsetWidth; // trigger reflow for repeat shake
+              blankBtn.classList.add('shake');
+            }
+          } else {
+            // Direct teacher toggle mode
+            if (isSolved) {
+              solvedSet.delete(s.id);
+            } else {
+              solvedSet.add(s.id);
+            }
+            renderZoneMatch();
+          }
+        });
+
+        textWrap.appendChild(blankBtn);
+        const needsSpaceAfter = s.after && !s.after.startsWith('.');
+        if (s.after) {
+          textWrap.appendChild(document.createTextNode((needsSpaceAfter ? ' ' : '') + s.after));
+        }
+
+        row.append(num, textWrap);
+        zmSentences.appendChild(row);
+      });
+    }
+
+    /* ==========================================================================
+       GLOBAL EVENTS (TABS, THEME, FULLSCREEN, KEYBOARD)
+       ========================================================================== */
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      themeToggleBtn.textContent = state.theme === 'dark' ? '☀' : '☾';
+    });
+
+    fsToggleBtn.addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      } catch (err) {
+        // Ignore if fullscreen is blocked by iframe policy
+      }
+    });
+
+    svPrevBtn.addEventListener('click', () => navigateSentence(-1));
+    svNextBtn.addEventListener('click', () => navigateSentence(1));
+
+    document.addEventListener('keydown', (e) => {
+      if (state.activeTab === 'sentence') {
+        if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          navigateSentence(1);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          navigateSentence(-1);
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          toggleSentenceReveal();
+        }
+      }
+    });
+
+    /* ==========================================================================
+       INITIALIZE
+       ========================================================================== */
+    renderTopControls();
+    renderWordBank();
+  </script>
+</body>
+</html>

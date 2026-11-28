@@ -1,0 +1,6 @@
+{
+  "name": "EFL Classroom Display",
+  "description": "Interactive classroom display for EFL vocabulary, sentence fill-in-the-blank, and zone matching with customizable JSON set packs and AI prompt builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
